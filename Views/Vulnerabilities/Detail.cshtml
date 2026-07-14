@@ -1,0 +1,164 @@
+@model PatchPortal.Models.ViewModels.VulnerabilityDetailViewModel
+@{
+    ViewData["Title"] = Model.Vulnerability.CVE;
+    ViewData["ActivePage"] = "Vulnerabilities";
+}
+
+<div class="breadcrumb">
+    <a href="/Vulnerabilities">Vulnerabilities</a> <span>›</span> <span>@Model.Vulnerability.CVE</span>
+</div>
+
+<div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+    <div>
+        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <h1>@Model.Vulnerability.CVE</h1>
+            <span class="badge badge-@Model.Vulnerability.Severity?.ToLower()">@Model.Vulnerability.Severity</span>
+        </div>
+        <p style="margin-top:6px; font-size:15px; color:var(--text-primary);">@Model.Vulnerability.Title</p>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+    <a href="/Vulnerabilities/Edit/@Model.Vulnerability.VulnerabilityId" class="btn btn-warning" style="gap:6px;">
+        ✏️ Edit Vulnerability
+    </a>
+    }
+</div>
+
+<div class="data-grid">
+    <!-- Description + Meta -->
+    <div class="section-card">
+        <div class="section-card-header"><h2>📄 Details</h2></div>
+        <div class="section-card-body">
+            <div style="color:var(--text-secondary); font-size:13px; line-height:1.8; margin-bottom:20px;">
+                @Model.Vulnerability.Description
+            </div>
+            <div class="stat-row">
+                <div class="stat-item">
+                    <span class="label">Product / Vendor</span>
+                    <span class="value">@Model.Vulnerability.Product / @Model.Vulnerability.Vendor</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">CVSS Score</span>
+                    <span class="value" style="font-family:'JetBrains Mono',monospace;">@Model.Vulnerability.CVSSScore</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Published</span>
+                    <span class="value">@Model.Vulnerability.PublishedDate?.ToString("dd MMM yyyy")</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Affected Assets</span>
+                    <span class="value" style="color:var(--danger);">@Model.AffectedAssets.Count</span>
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.Vulnerability.ReferenceURL))
+            {
+            <div style="margin-top:12px;">
+                <span class="label" style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.7px;">Reference</span>
+                <div style="margin-top:4px;">
+                    <a href="@Model.Vulnerability.ReferenceURL" target="_blank" rel="noopener noreferrer" style="font-size:13px; word-break:break-all;">
+                        🔗 @Model.Vulnerability.ReferenceURL
+                    </a>
+                </div>
+            </div>
+            }
+        </div>
+    </div>
+
+    <!-- Solution & Remediation -->
+    <div class="section-card solution-card">
+        <div class="section-card-header">
+            <h2>💡 Solution & Remediation</h2>
+        </div>
+        <div class="section-card-body">
+            @if (!string.IsNullOrEmpty(Model.Vulnerability.SolutionURL))
+            {
+            <div class="solution-link-box">
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+                    <span style="font-size:20px;">🛠️</span>
+                    <span style="font-size:13px; font-weight:600; color:var(--text-primary);">Vendor Fix / Advisory</span>
+                </div>
+                <a href="@Model.Vulnerability.SolutionURL" target="_blank" rel="noopener noreferrer" class="solution-url-link">
+                    @Model.Vulnerability.SolutionURL
+                    <span style="font-size:11px; opacity:0.7; margin-left:6px;">↗</span>
+                </a>
+            </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.Vulnerability.SolutionNotes))
+            {
+            <div style="margin-top:16px;">
+                <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.7px; color:var(--text-muted); margin-bottom:8px;">
+                    Remediation Notes
+                </div>
+                <div class="solution-notes">
+                    @Model.Vulnerability.SolutionNotes
+                </div>
+            </div>
+            }
+
+            @if (string.IsNullOrEmpty(Model.Vulnerability.SolutionURL) && string.IsNullOrEmpty(Model.Vulnerability.SolutionNotes))
+            {
+            <div class="empty-state" style="padding:24px;">
+                <div class="icon">🔍</div>
+                <p>No solution information available yet.</p>
+                @if (User.IsInRole("Admin"))
+                    {
+                <a href="/Vulnerabilities/Edit/@Model.Vulnerability.VulnerabilityId" class="btn btn-primary btn-sm" style="margin-top:12px;">
+                    ➕ Add Solution Info
+                </a>
+                    }
+            </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Affected Assets -->
+<div class="section-card">
+    <div class="section-card-header"><h2>🖥️ Affected Assets</h2></div>
+    <table class="data-table">
+        <thead>
+            <tr><th>Asset Name</th><th>IP Address</th><th>Type</th><th>Status</th><th>Detected</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model.AffectedAssets)
+            {
+            <tr>
+                <td style="font-weight:600;">@a.AssetName</td>
+                <td><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-secondary);">@a.IPAddress</span></td>
+                <td>
+                    @{
+                            var typeCss = a.AssetType.ToLower() switch {
+                                "webserver" => "badge-webserver",
+                                "web server" => "badge-webserver",
+                                "os"        => "badge-os",
+                                "firewall"  => "badge-firewall",
+                                _ => "badge-neutral"
+                            };
+                    }
+                    <span class="badge @typeCss">@a.AssetType</span>
+                </td>
+                <td>
+                    @{
+                            var statusCss = a.Status?.ToLower() switch {
+                                "open"       => "badge-open",
+                                "inprogress" => "badge-inprogress",
+                                "mitigated"  => "badge-mitigated",
+                                _ => "badge-neutral"
+                            };
+                    }
+                    <span class="badge @statusCss">@a.Status</span>
+                </td>
+                <td style="font-size:12px; color:var(--text-muted);">@a.DetectionDate?.ToString("dd MMM yyyy")</td>
+                <td><a href="/Assets/Detail/@a.AssetId" class="btn btn-neutral btn-sm">View Asset →</a></td>
+            </tr>
+            }
+            @if (!Model.AffectedAssets.Any())
+            {
+            <tr>
+                <td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">No assets currently affected by this vulnerability.</td>
+            </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,99 @@
+@model PatchPortal.Models.ViewModels.VulnerabilityListViewModel
+@{
+    ViewData["Title"] = "Vulnerabilities";
+    ViewData["ActivePage"] = "Vulnerabilities";
+}
+
+<div class="page-header">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;">
+        <div>
+            <h1>Vulnerability Repository</h1>
+            <p>Master database of all Common Vulnerabilities and Exposures (CVEs) currently tracked in the system.</p>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+            <form method="get" class="filter-form" style="display:flex; gap:12px; align-items:flex-end;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label style="font-size:12px; margin-bottom:4px; display:block; color:var(--text-muted);">Severity</label>
+                    <select name="severity" class="form-control" style="padding:6px 10px; font-size:13px; background:var(--bg-card);">
+                        <option value="">All Severities</option>
+                        @if(Model.SeverityFilter == "Critical") {
+                        <option value="Critical" selected>Critical</option>
+ } else {
+                        <option value="Critical">Critical</option>
+ }
+                        @if(Model.SeverityFilter == "High") {
+                        <option value="High" selected>High</option>
+ } else {
+                        <option value="High">High</option>
+ }
+                        @if(Model.SeverityFilter == "Medium") {
+                        <option value="Medium" selected>Medium</option>
+ } else {
+                        <option value="Medium">Medium</option>
+ }
+                        @if(Model.SeverityFilter == "Low") {
+                        <option value="Low" selected>Low</option>
+ } else {
+                        <option value="Low">Low</option>
+ }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-neutral btn-sm" style="height:32px; padding:0 12px;">Filter</button>
+                <a href="/Vulnerabilities" class="btn btn-neutral btn-sm" style="height:32px; padding:0 12px; display:flex; align-items:center; text-decoration:none; color:var(--text-muted);">Clear</a>
+            </form>
+
+            @if (User.IsInRole("Admin"))
+            {
+            <a href="/Vulnerabilities/Create" class="btn btn-primary" style="height:32px; display:flex; align-items:center; gap:6px;">
+                ➕ Add Vulnerability
+            </a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="section-card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>CVE ID</th>
+                <th>Severity</th>
+                <th>CVSS</th>
+                <th>Title</th>
+                <th>Product</th>
+                <th>Published</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var v in Model.Vulnerabilities)
+            {
+            <tr>
+                <td><span class="cve-id">@v.CVE</span></td>
+                <td><span class="badge badge-@v.Severity?.ToLower()">@v.Severity</span></td>
+                <td><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-muted);">@v.CVSSScore</span></td>
+                <td style="max-width:300px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="@v.Title">@v.Title</td>
+                <td><span class="badge badge-neutral">@v.Product</span></td>
+                <td style="font-size:12px; color:var(--text-secondary);">@v.PublishedDate?.ToString("MMM yyyy")</td>
+                <td>
+                    <div style="display:flex; gap:6px; justify-content:flex-end;">
+                        <a href="/Vulnerabilities/Detail/@v.VulnerabilityId" class="btn btn-neutral btn-sm">Details →</a>
+                        @if (User.IsInRole("Admin"))
+                        {
+                        <a href="/Vulnerabilities/Edit/@v.VulnerabilityId" class="btn btn-warning btn-sm" style="padding:4px 10px;">✏️</a>
+                        }
+                    </div>
+                </td>
+            </tr>
+            }
+
+            @if (!Model.Vulnerabilities.Any())
+            {
+            <tr>
+                <td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">No vulnerabilities found matching your criteria.</td>
+            </tr>
+            }
+        </tbody>
+    </table>
+</div>

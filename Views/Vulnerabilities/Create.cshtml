@@ -1,0 +1,113 @@
+@model PatchPortal.Models.ViewModels.CreateVulnerabilityViewModel
+@{
+    ViewData["Title"] = "Add Vulnerability";
+    ViewData["ActivePage"] = "Vulnerabilities";
+}
+
+<div class="breadcrumb">
+    <a href="/Vulnerabilities">Vulnerabilities</a> <span>›</span> <span>Add New</span>
+</div>
+
+<div class="page-header">
+    <h1>➕ Add New Vulnerability</h1>
+    <p>Register a new CVE entry in the BHEL vulnerability repository.</p>
+</div>
+
+<div class="section-card">
+    <div class="section-card-header"><h2>📋 Vulnerability Details</h2></div>
+    <div class="section-card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+            <div class="alert alert-danger" style="margin-bottom:20px;">
+                ⚠️ Please correct the errors below before submitting.
+            </div>
+            }
+
+            <div class="form-grid">
+                <!-- Row 1: CVE + Severity -->
+                <div class="form-group">
+                    <label class="form-label" asp-for="CVE"></label>
+                    <input class="form-control" asp-for="CVE" placeholder="e.g. CVE-2024-12345" />
+                    <span class="form-error" asp-validation-for="CVE"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Severity"></label>
+                    <select class="form-control" asp-for="Severity">
+                        <option value="">— Select Severity —</option>
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                    <span class="form-error" asp-validation-for="Severity"></span>
+                </div>
+
+                <!-- Row 2: Title + CVSS -->
+                <div class="form-group">
+                    <label class="form-label" asp-for="Title"></label>
+                    <input class="form-control" asp-for="Title" placeholder="Brief title of the vulnerability" />
+                    <span class="form-error" asp-validation-for="Title"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="CVSSScore"></label>
+                    <input class="form-control" asp-for="CVSSScore" type="number" step="0.1" min="0" max="10" placeholder="0.0 – 10.0" />
+                    <span class="form-error" asp-validation-for="CVSSScore"></span>
+                </div>
+
+                <!-- Row 3: Vendor + Product -->
+                <div class="form-group">
+                    <label class="form-label" asp-for="Vendor"></label>
+                    <input class="form-control" asp-for="Vendor" placeholder="e.g. Microsoft, Apache" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Product"></label>
+                    <input class="form-control" asp-for="Product" placeholder="e.g. Windows Server, Apache HTTP" />
+                </div>
+
+                <!-- Row 4: Published Date + Reference URL -->
+                <div class="form-group">
+                    <label class="form-label" asp-for="PublishedDate"></label>
+                    <input class="form-control" asp-for="PublishedDate" type="date" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="ReferenceURL"></label>
+                    <input class="form-control" asp-for="ReferenceURL" placeholder="https://nvd.nist.gov/vuln/detail/..." />
+                    <span class="form-error" asp-validation-for="ReferenceURL"></span>
+                </div>
+            </div>
+
+            <!-- Full-width: Description -->
+            <div class="form-group" style="margin-top:4px;">
+                <label class="form-label" asp-for="Description"></label>
+                <textarea class="form-control form-textarea" asp-for="Description" rows="4" placeholder="Detailed description of the vulnerability, impact, and affected components..."></textarea>
+            </div>
+
+            <!-- Solution Section -->
+            <div class="form-section-divider">
+                <span>🔗 Solution & Remediation</span>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label class="form-label" asp-for="SolutionURL"></label>
+                    <input class="form-control" asp-for="SolutionURL" placeholder="https://vendor.com/security/advisory/..." />
+                    <span class="form-error" asp-validation-for="SolutionURL"></span>
+                    <span class="form-hint">Link to the vendor's official fix, advisory, or patch download page.</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" asp-for="SolutionNotes"></label>
+                <textarea class="form-control form-textarea" asp-for="SolutionNotes" rows="3" placeholder="Steps to remediate, workarounds, or additional guidance for BHEL engineers..."></textarea>
+            </div>
+
+            <!-- Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">💾 Save Vulnerability</button>
+                <a href="/Vulnerabilities" class="btn btn-neutral">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

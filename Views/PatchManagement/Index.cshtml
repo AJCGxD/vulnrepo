@@ -1,0 +1,137 @@
+@model PatchPortal.Models.ViewModels.PatchManagementViewModel
+@{
+    ViewData["Title"] = "Patch Management";
+    ViewData["ActivePage"] = "PatchManagement";
+}
+
+<div class="page-header">
+    <h1>Patch Management</h1>
+    <p>Manage and trigger patch deployments across all assets. Use the action buttons to update deployment status.</p>
+</div>
+
+@{
+    async Task RenderDeploymentCard(PatchPortal.Models.ViewModels.PatchDeploymentItem d, string section)
+    {
+        <div style="border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px; background:var(--bg-card); transition:all 0.2s;" onmouseenter="this.style.borderColor='var(--border-light)'" onmouseleave="this.style.borderColor='var(--border)'">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <div style="flex:1;">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                        <span class="cve-id">@d.PatchNumber</span>
+                    </div>
+                    <div style="font-weight:600; font-size:13.5px; margin-bottom:4px;">@d.PatchTitle</div>
+                    <div style="font-size:12px; color:var(--text-secondary);">Vendor: @d.Vendor</div>
+                </div>
+                <div style="flex:1; min-width:160px;">
+                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Target Asset</div>
+                    <div style="font-weight:600; font-size:13px;">@d.AssetName</div>
+                    <div style="font-size:12px; color:var(--text-secondary); font-family:'JetBrains Mono',monospace;">@d.IPAddress</div>
+                </div>
+                <div style="flex:1; min-width:160px;">
+                    @if (d.DeploymentDate.HasValue)
+                    {
+                        <div style="font-size:11px; color:var(--text-muted);">Deployed At</div>
+                        <div style="font-size:12.5px; color:var(--success);">@d.DeploymentDate.Value.ToString("dd MMM yyyy HH:mm")</div>
+                    }
+                    else
+                    {
+                        <div style="font-size:11px; color:var(--text-muted);">Queued</div>
+                    }
+                    @if (!string.IsNullOrEmpty(d.Remarks))
+                    {
+                        <div style="font-size:11.5px; color:var(--text-muted); margin-top:6px;">📝 @d.Remarks</div>
+                    }
+                </div>
+                <div style="display:flex; flex-direction:column; gap:6px; min-width:120px; align-items:flex-end;">
+                    @if (section == "pending")
+                    {
+                        <form method="post" action="/PatchManagement/Deploy/@d.DeploymentId">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Deploy patch @d.PatchNumber to @d.AssetName?')">
+                                ▶ Deploy
+                            </button>
+                        </form>
+                        <form method="post" action="/PatchManagement/MarkFailed/@d.DeploymentId">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-danger btn-sm">✗ Mark Failed</button>
+                        </form>
+                    }
+                    else if (section == "failed")
+                    {
+                        <form method="post" action="/PatchManagement/ResetToPending/@d.DeploymentId">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-warning btn-sm">↺ Reset to Pending</button>
+                        </form>
+                        <form method="post" action="/PatchManagement/Deploy/@d.DeploymentId">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Force deploy @d.PatchNumber to @d.AssetName?')">▶ Force Deploy</button>
+                        </form>
+                    }
+                    else if (section == "deployed")
+                    {
+                        <span class="badge badge-success" style="padding:6px 12px;">✓ Deployed</span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+}
+
+<!-- ── Pending ──────────────────────────────────────────────────── -->
+<div class="section-card" style="margin-bottom:20px;">
+    <div class="section-card-header">
+        <h2>⏳ Pending Deployments <span style="font-size:13px; font-weight:400; color:var(--warning);">(@Model.Pending.Count)</span></h2>
+    </div>
+    <div class="section-card-body">
+        @if (Model.Pending.Any())
+        {
+            foreach (var d in Model.Pending)
+            {
+                await RenderDeploymentCard(d, "pending");
+            }
+        }
+        else
+        {
+        <div class="empty-state"><div class="icon">🎉</div><p>No pending patch deployments.</p></div>
+        }
+    </div>
+</div>
+
+<!-- ── Failed ────────────────────────────────────────────────────── -->
+<div class="section-card" style="margin-bottom:20px;">
+    <div class="section-card-header">
+        <h2>❌ Failed Deployments <span style="font-size:13px; font-weight:400; color:var(--danger);">(@Model.Failed.Count)</span></h2>
+    </div>
+    <div class="section-card-body">
+        @if (Model.Failed.Any())
+        {
+            foreach (var d in Model.Failed)
+            {
+                await RenderDeploymentCard(d, "failed");
+            }
+        }
+        else
+        {
+        <div class="empty-state"><div class="icon">✅</div><p>No failed deployments.</p></div>
+        }
+    </div>
+</div>
+
+<!-- ── Deployed ──────────────────────────────────────────────────── -->
+<div class="section-card">
+    <div class="section-card-header">
+        <h2>✅ Deployed <span style="font-size:13px; font-weight:400; color:var(--success);">(@Model.Deployed.Count)</span></h2>
+    </div>
+    <div class="section-card-body">
+        @if (Model.Deployed.Any())
+        {
+            foreach (var d in Model.Deployed.OrderByDescending(x => x.DeploymentDate))
+            {
+                await RenderDeploymentCard(d, "deployed");
+            }
+        }
+        else
+        {
+        <div class="empty-state"><div class="icon">🔧</div><p>No completed deployments yet.</p></div>
+        }
+    </div>
+</div>

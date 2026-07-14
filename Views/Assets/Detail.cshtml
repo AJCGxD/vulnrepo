@@ -1,0 +1,118 @@
+@model PatchPortal.Models.ViewModels.AssetDetailViewModel
+@{
+    ViewData["Title"] = Model.Asset.AssetName;
+    ViewData["ActivePage"] = "Assets";
+}
+
+<div class="breadcrumb">
+    <a href="/Assets">Assets</a> <span>›</span> <span>@Model.Asset.AssetName</span>
+</div>
+
+<div class="page-header">
+    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <h1>@Model.Asset.AssetName</h1>
+        <span class="badge badge-neutral">@Model.Asset.AssetType</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:14px; color:var(--text-secondary);">@Model.Asset.IPAddress</span>
+    </div>
+</div>
+
+<!-- ── Vulnerabilities ─────────────────────────────────────────── -->
+<div class="section-card" style="margin-bottom:24px;">
+    <div class="section-card-header">
+        <h2>⚠️ Known Vulnerabilities <span style="font-size:13px; font-weight:400; color:var(--danger);">(@Model.Vulnerabilities.Count)</span></h2>
+    </div>
+    <div class="section-card-body">
+        @if (Model.Vulnerabilities.Any())
+        {
+            foreach (var v in Model.Vulnerabilities)
+            {
+        <div style="border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <a href="/Vulnerabilities/Detail/@v.AssetVulnerabilityId" style="text-decoration:none;">
+                        <span class="cve-id">@v.CVE</span>
+                    </a>
+                    <span class="badge badge-@v.Severity.ToLower()" style="margin-left:6px;">@v.Severity</span>
+                </div>
+                <div style="text-align:right;">
+                    @{
+                                var statusCss = v.Status.ToLower() switch {
+                                    "open" => "badge-open",
+                                    "inprogress" => "badge-inprogress",
+                                    "mitigated" => "badge-mitigated",
+                                    _ => "badge-neutral"
+                                };
+                    }
+                    <span class="badge @statusCss">@v.Status</span>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Detected @v.DetectionDate?.ToString("dd MMM yyyy")</div>
+                </div>
+            </div>
+
+            <div style="font-weight:600; font-size:14px; margin-bottom:4px;">@v.Title</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;">Platform: @v.PlatformType</div>
+
+            @if (v.TrackingNotes.Any())
+                    {
+            <div style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
+                <div style="font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:6px;">TRACKING LOG</div>
+                @foreach (var note in v.TrackingNotes)
+                            {
+                <div style="font-size:11.5px; color:var(--text-secondary); font-family:'JetBrains Mono',monospace; margin-bottom:4px;">@note</div>
+                            }
+            </div>
+                    }
+        </div>
+            }
+        }
+        else
+        {
+        <div class="empty-state"><div class="icon">✅</div><p>No vulnerabilities detected on this asset.</p></div>
+        }
+    </div>
+</div>
+
+<!-- ── Deployments ─────────────────────────────────────────────── -->
+<div class="section-card">
+    <div class="section-card-header">
+        <h2>🔧 Patch History <span style="font-size:13px; font-weight:400; color:var(--text-muted);">(@Model.Deployments.Count)</span></h2>
+    </div>
+    <div class="section-card-body">
+        @if (Model.Deployments.Any())
+        {
+            foreach (var d in Model.Deployments)
+            {
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border); padding: 12px 0;">
+            <div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="cve-id">@d.PatchNumber</span>
+                    <span style="font-weight:600; font-size:13px;">@d.PatchTitle</span>
+                </div>
+                @if (!string.IsNullOrEmpty(d.Remarks))
+                        {
+                <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">📝 @d.Remarks</div>
+                        }
+            </div>
+            <div style="text-align:right;">
+                @if (d.Status == "Deployed" || d.Status == "Installed")
+                        {
+                <span class="badge badge-success">✓ Deployed</span>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">@d.DeploymentDate?.ToString("dd MMM yyyy HH:mm")</div>
+                        }
+                        else if (d.Status == "Failed")
+                        {
+                <span class="badge badge-danger">✗ Failed</span>
+                        }
+                        else
+                        {
+                <span class="badge badge-warning">Pending</span>
+                        }
+            </div>
+        </div>
+            }
+        }
+        else
+        {
+        <div class="empty-state"><div class="icon">🔍</div><p>No patches have been deployed to this asset yet.</p></div>
+        }
+    </div>
+</div>

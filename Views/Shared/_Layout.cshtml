@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Security Compliance and Patch Management Portal – CERT-IN Inspired Vulnerability Tracker" />
+    <title>@ViewData["Title"] – PatchPortal</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div class="app-shell">
+
+        <!-- ── Sidebar ──────────────────────────────────────────── -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo">
+                    <div class="brand-icon">🛡️</div>
+                    <div>
+                        <div class="brand-name">PatchPortal</div>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Overview</div>
+                <a href="/" class="nav-item @(ViewData["ActivePage"]?.ToString() == "Dashboard" ? "active" : "")">
+                    <span class="nav-icon">📊</span> Dashboard
+                </a>
+
+                <div class="nav-section-label">Asset Management</div>
+                <a href="/Assets" class="nav-item @(ViewData["ActivePage"]?.ToString() == "Assets" ? "active" : "")">
+                    <span class="nav-icon">🖥️</span> Assets
+                </a>
+                <a href="/Vulnerabilities" class="nav-item @(ViewData["ActivePage"]?.ToString() == "Vulnerabilities" ? "active" : "")">
+                    <span class="nav-icon">🔍</span> Vulnerability Repository
+                </a>
+
+                <div class="nav-section-label">Operations</div>
+                <a href="/PatchManagement" class="nav-item @(ViewData["ActivePage"]?.ToString() == "PatchManagement" ? "active" : "")">
+                    <span class="nav-icon">🔧</span> Patch Management
+                </a>
+                <a href="/Compliance" class="nav-item @(ViewData["ActivePage"]?.ToString() == "Compliance" ? "active" : "")">
+                    <span class="nav-icon">✅</span> Compliance
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div>v1.0.0</div>
+                <div style="margin-top:4px; color: var(--success);">● System Operational</div>
+            </div>
+        </aside>
+
+        <!-- ── Main Content ──────────────────────────────────────── -->
+        <div class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <div>
+                    <div class="topbar-title">@ViewData["Title"]</div>
+                    <div class="topbar-meta">Security Compliance & Patch Management Portal</div>
+                </div>
+                <div class="topbar-right" style="display:flex; align-items:center; gap:16px;">
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <div class="status-dot"></div>
+                        <span style="font-size:12px; color: var(--text-muted);">Live</span>
+                    </div>
+
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    <div style="display:flex; align-items:center; gap:8px; border-left:1px solid var(--border); padding-left:16px;">
+                        <span style="font-size:13px; color: var(--text-secondary); font-weight:600;">👤 @User.Identity.Name</span>
+                        <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-neutral btn-sm" style="padding:4px 10px; font-size:11px;">Logout</button>
+                        </form>
+                    </div>
+                }
+                </div>
+            </header>
+
+            <!-- Page Body -->
+            <main class="page-body">
+                @* Flash Messages *@
+                @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">✅ @TempData["SuccessMessage"]</div>
+            }
+                @if (TempData["WarningMessage"] != null)
+            {
+                <div class="alert alert-warning">⚠️ @TempData["WarningMessage"]</div>
+            }
+                @if (TempData["InfoMessage"] != null)
+            {
+                <div class="alert alert-info">ℹ️ @TempData["InfoMessage"]</div>
+            }
+                @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger">❌ @TempData["ErrorMessage"]</div>
+            }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
