@@ -1,0 +1,96 @@
+@model PatchPortal.Models.ViewModels.ScheduleDeploymentViewModel
+@{
+    ViewData["Title"] = "Schedule Deployment";
+    ViewData["ActivePage"] = "PatchManagement";
+}
+
+<div class="breadcrumb">
+    <a href="/PatchManagement">Patch Management</a> <span>›</span> <span>Schedule Deployment</span>
+</div>
+
+<div class="page-header">
+    <h1>📋 Schedule Patch Deployment</h1>
+    <p>Select a registered patch and a target asset. The deployment will be queued as "Pending" until an admin deploys it.</p>
+</div>
+
+<div class="section-card">
+    <div class="section-card-header"><h2>🔧 Deployment Details</h2></div>
+    <div class="section-card-body">
+        <form asp-action="ScheduleDeployment" method="post">
+            @Html.AntiForgeryToken()
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+            <div class="alert alert-danger" style="margin-bottom:20px;">
+                ⚠️ Please correct the errors below.
+            </div>
+            }
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="PatchId">Patch</label>
+                    <select class="form-control" asp-for="PatchId">
+                        <option value="">— Select Patch —</option>
+                        @foreach (var p in Model.AvailablePatches)
+                        {
+                        <option value="@p.Value" selected="@p.Selected">@p.Text</option>
+                        }
+                    </select>
+                    <span class="form-error" asp-validation-for="PatchId"></span>
+                    <span class="form-hint">Don't see your patch? <a href="/PatchManagement/CreatePatch">Register a new one →</a></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" asp-for="AssetId">Target Asset</label>
+                    <select class="form-control" asp-for="AssetId">
+                        <option value="">— Select Asset —</option>
+                        @foreach (var a in Model.AvailableAssets)
+                        {
+                        <option value="@a.Value" selected="@a.Selected">@a.Text</option>
+                        }
+                    </select>
+                    <span class="form-error" asp-validation-for="AssetId"></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" asp-for="Remarks"></label>
+                <textarea class="form-control form-textarea" asp-for="Remarks" rows="3"
+                          placeholder="Any deployment notes, maintenance window, special instructions..."></textarea>
+            </div>
+
+            @if (Model.AssetVulnerabilities.Any())
+            {
+            <div style="background:var(--bg-header); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:20px;">
+                <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:10px;">⚠️ OPEN VULNERABILITIES ON SELECTED ASSET</div>
+                <table class="data-table" style="background:transparent; border:none; margin:0;">
+                    <thead>
+                        <tr>
+                            <th style="padding-left:0; border-top:none;">CVE</th>
+                            <th style="border-top:none;">Title</th>
+                            <th style="border-top:none;">Severity</th>
+                            <th style="border-top:none;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in Model.AssetVulnerabilities)
+                        {
+                        <tr>
+                            <td style="padding-left:0;"><span class="cve-id">@v.CVE</span></td>
+                            <td style="max-width:250px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="@v.Title">@v.Title</td>
+                            <td><span class="badge badge-@v.Severity.ToLower()">@v.Severity</span></td>
+                            <td><span class="badge badge-open">@v.Status</span></td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            }
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">📋 Schedule Deployment</button>
+                <a href="/PatchManagement" class="btn btn-neutral">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

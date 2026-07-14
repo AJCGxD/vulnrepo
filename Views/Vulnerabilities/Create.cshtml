@@ -10,13 +10,13 @@
 
 <div class="page-header">
     <h1>➕ Add New Vulnerability</h1>
-    <p>Register a new CVE entry in the BHEL vulnerability repository.</p>
+    <p>Register a new CVE entry in the vulnerability repository. Optionally link it to an existing or new asset.</p>
 </div>
 
 <div class="section-card">
     <div class="section-card-header"><h2>📋 Vulnerability Details</h2></div>
     <div class="section-card-body">
-        <form asp-action="Create" method="post">
+        <form asp-action="Create" method="post" id="createVulnForm">
             @Html.AntiForgeryToken()
 
             @if (!ViewData.ModelState.IsValid)
@@ -27,7 +27,7 @@
             }
 
             <div class="form-grid">
-                <!-- Row 1: CVE + Severity -->
+                <!-- CVE + Severity -->
                 <div class="form-group">
                     <label class="form-label" asp-for="CVE"></label>
                     <input class="form-control" asp-for="CVE" placeholder="e.g. CVE-2024-12345" />
@@ -45,7 +45,7 @@
                     <span class="form-error" asp-validation-for="Severity"></span>
                 </div>
 
-                <!-- Row 2: Title + CVSS -->
+                <!-- Title + CVSS -->
                 <div class="form-group">
                     <label class="form-label" asp-for="Title"></label>
                     <input class="form-control" asp-for="Title" placeholder="Brief title of the vulnerability" />
@@ -57,7 +57,7 @@
                     <span class="form-error" asp-validation-for="CVSSScore"></span>
                 </div>
 
-                <!-- Row 3: Vendor + Product -->
+                <!-- Vendor + Product -->
                 <div class="form-group">
                     <label class="form-label" asp-for="Vendor"></label>
                     <input class="form-control" asp-for="Vendor" placeholder="e.g. Microsoft, Apache" />
@@ -67,7 +67,7 @@
                     <input class="form-control" asp-for="Product" placeholder="e.g. Windows Server, Apache HTTP" />
                 </div>
 
-                <!-- Row 4: Published Date + Reference URL -->
+                <!-- Published Date + Reference URL -->
                 <div class="form-group">
                     <label class="form-label" asp-for="PublishedDate"></label>
                     <input class="form-control" asp-for="PublishedDate" type="date" />
@@ -79,28 +79,95 @@
                 </div>
             </div>
 
-            <!-- Full-width: Description -->
+            <!-- Description -->
             <div class="form-group" style="margin-top:4px;">
                 <label class="form-label" asp-for="Description"></label>
-                <textarea class="form-control form-textarea" asp-for="Description" rows="4" placeholder="Detailed description of the vulnerability, impact, and affected components..."></textarea>
+                <textarea class="form-control form-textarea" asp-for="Description" rows="4"
+                          placeholder="Detailed description of the vulnerability, impact, and affected components..."></textarea>
             </div>
 
             <!-- Solution Section -->
-            <div class="form-section-divider">
-                <span>🔗 Solution & Remediation</span>
-            </div>
-
-            <div class="form-grid">
-                <div class="form-group" style="grid-column: 1 / -1;">
-                    <label class="form-label" asp-for="SolutionURL"></label>
-                    <input class="form-control" asp-for="SolutionURL" placeholder="https://vendor.com/security/advisory/..." />
-                    <span class="form-error" asp-validation-for="SolutionURL"></span>
-                    <span class="form-hint">Link to the vendor's official fix, advisory, or patch download page.</span>
-                </div>
+            <div class="form-section-divider"><span>🔗 Solution &amp; Remediation</span></div>
+            <div class="form-group">
+                <label class="form-label" asp-for="SolutionURL"></label>
+                <input class="form-control" asp-for="SolutionURL" placeholder="https://vendor.com/security/advisory/..." />
+                <span class="form-error" asp-validation-for="SolutionURL"></span>
+                <span class="form-hint">Link to the vendor's official fix, advisory, or patch download page.</span>
             </div>
             <div class="form-group">
                 <label class="form-label" asp-for="SolutionNotes"></label>
-                <textarea class="form-control form-textarea" asp-for="SolutionNotes" rows="3" placeholder="Steps to remediate, workarounds, or additional guidance for BHEL engineers..."></textarea>
+                <textarea class="form-control form-textarea" asp-for="SolutionNotes" rows="3"
+                          placeholder="Steps to remediate, workarounds, or additional guidance for engineers..."></textarea>
+            </div>
+
+            <!-- ── Asset Linking ─────────────────────────────────────────────── -->
+            <div class="form-section-divider"><span>🔗 Asset Assignment</span></div>
+
+            <div style="display:flex; gap:0; margin-bottom:20px; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;">
+                <label id="modeNone"       class="asset-mode-tab active"   onclick="setAssetMode(0)">
+                    <input type="radio" name="AssetMode" value="0" checked style="display:none;" /> 🚫 No Asset Link
+                </label>
+                <label id="modeExisting"   class="asset-mode-tab"          onclick="setAssetMode(1)">
+                    <input type="radio" name="AssetMode" value="1"          style="display:none;" /> 🔗 Link Existing Asset
+                </label>
+                <label id="modeNew"        class="asset-mode-tab"          onclick="setAssetMode(2)">
+                    <input type="radio" name="AssetMode" value="2"          style="display:none;" /> ➕ Create New Asset
+                </label>
+            </div>
+
+            <!-- Panel: Existing Asset -->
+            <div id="panelExisting" style="display:none; background:var(--bg-header); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:16px;">
+                <div class="form-group" style="margin:0;">
+                    <label class="form-label" asp-for="SelectedAssetId">Select Asset</label>
+                    <select class="form-control" asp-for="SelectedAssetId" id="selectedAssetId">
+                        <option value="">— Choose an asset —</option>
+                        @foreach (var a in Model.AvailableAssets)
+                        {
+                        <option value="@a.Value">@a.Text</option>
+                        }
+                    </select>
+                    <span class="form-error" asp-validation-for="SelectedAssetId"></span>
+                    <span class="form-hint">The vulnerability will be linked with status "Open" to the selected asset.</span>
+                </div>
+            </div>
+
+            <!-- Panel: New Asset -->
+            <div id="panelNew" style="display:none; background:var(--bg-header); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:16px;">
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">A new asset will be created and immediately linked to this vulnerability.</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" asp-for="NewAssetName"></label>
+                        <input class="form-control" asp-for="NewAssetName" placeholder="e.g. WebServer-Prod-01" />
+                        <span class="form-error" asp-validation-for="NewAssetName"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="NewAssetType"></label>
+                        <select class="form-control" asp-for="NewAssetType">
+                            <option value="">— Select Type —</option>
+                            <option value="Web Server">Web Server</option>
+                            <option value="OS">OS / Workstation</option>
+                            <option value="Firewall">Firewall</option>
+                            <option value="Database">Database Server</option>
+                            <option value="Network Device">Network Device</option>
+                            <option value="IoT">IoT Device</option>
+                            <option value="Cloud Instance">Cloud Instance</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="form-error" asp-validation-for="NewAssetType"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="NewAssetIPAddress"></label>
+                        <input class="form-control" asp-for="NewAssetIPAddress" placeholder="e.g. 10.0.0.15" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="NewAssetOwner"></label>
+                        <input class="form-control" asp-for="NewAssetOwner" placeholder="e.g. Infra Team / John Doe" />
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label class="form-label" asp-for="NewAssetOS"></label>
+                        <input class="form-control" asp-for="NewAssetOS" placeholder="e.g. Windows Server 2022, Ubuntu 22.04" />
+                    </div>
+                </div>
             </div>
 
             <!-- Actions -->
@@ -111,3 +178,51 @@
         </form>
     </div>
 </div>
+
+@section Scripts {
+<style>
+.asset-mode-tab {
+    flex: 1;
+    padding: 10px 14px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border-right: 1px solid var(--border);
+    transition: all 0.2s;
+    user-select: none;
+}
+.asset-mode-tab:last-child { border-right: none; }
+.asset-mode-tab.active {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+}
+.asset-mode-tab:hover:not(.active) { background: var(--bg-header); color: var(--text-primary); }
+</style>
+<script>
+function setAssetMode(mode) {
+    // Update radio inputs
+    document.querySelectorAll('input[name="AssetMode"]').forEach((r, i) => r.checked = (i === mode));
+    // Update tab styling
+    document.querySelectorAll('.asset-mode-tab').forEach((tab, i) => {
+        tab.classList.toggle('active', i === mode);
+    });
+    // Show/hide panels
+    document.getElementById('panelExisting').style.display = (mode === 1) ? 'block' : 'none';
+    document.getElementById('panelNew').style.display      = (mode === 2) ? 'block' : 'none';
+}
+
+// Restore state on validation error
+(function() {
+    const modeVal = parseInt(document.querySelector('input[name="AssetMode"][checked]')?.value
+        || document.querySelector('input[name="AssetMode"]')?.value || '0');
+    @if (Model.AssetMode != AssetAssignmentMode.None)
+    {
+    <text>setAssetMode(@((int)Model.AssetMode));</text>
+    }
+})();
+</script>
+}

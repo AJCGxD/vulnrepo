@@ -5,8 +5,20 @@
 }
 
 <div class="page-header">
-    <h1>Security Dashboard</h1>
-    <p>Real-time overview of vulnerabilities, patch status, and asset compliance across your infrastructure.</p>
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;">
+        <div>
+            <h1>Security Dashboard</h1>
+            <p>Real-time overview of vulnerabilities, patch status, and asset compliance across your infrastructure.</p>
+        </div>
+        @if (User.IsInRole("Admin"))
+        {
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="/Vulnerabilities/Create" class="btn btn-primary btn-sm" style="display:flex; align-items:center; gap:5px;">➕ Add Vulnerability</a>
+            <a href="/Assets/Create" class="btn btn-neutral btn-sm" style="display:flex; align-items:center; gap:5px;">🖥️ Register Asset</a>
+            <a href="/PatchManagement/ScheduleDeployment" class="btn btn-neutral btn-sm" style="display:flex; align-items:center; gap:5px;">🔧 Schedule Patch</a>
+        </div>
+        }
+    </div>
 </div>
 
 <!-- ── KPI Cards ──────────────────────────────────────────────── -->
@@ -27,7 +39,7 @@
         <div class="kpi-icon">✅</div>
         <div class="kpi-label">Mitigated</div>
         <div class="kpi-value">@Model.MitigatedVulnerabilities</div>
-        <div class="kpi-sub">of @Model.TotalVulnerabilities total</div>
+        <div class="kpi-sub">of @Model.TotalVulnerabilities total exposures</div>
     </div>
     <div class="kpi-card info-card">
         <div class="kpi-icon">🛡️</div>
@@ -46,6 +58,30 @@
         <div class="kpi-label">Failed Deployments</div>
         <div class="kpi-value">@Model.FailedDeployments</div>
         <div class="kpi-sub">Require attention</div>
+    </div>
+</div>
+
+<!-- ── Summary strip ──────────────────────────────────────────── -->
+<div style="display:flex; gap:16px; margin:20px 0; flex-wrap:wrap;">
+    <div style="flex:1; min-width:200px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:16px;">
+        <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">CVE Repository</div>
+        <div style="font-size:24px; font-weight:700; color:var(--text-primary);">@Model.TotalDistinctCVEs</div>
+        <div style="font-size:12px; color:var(--text-secondary);">distinct CVEs tracked</div>
+    </div>
+    <div style="flex:1; min-width:200px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:16px;">
+        <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Asset Exposure</div>
+        <div style="font-size:24px; font-weight:700; color:var(--text-primary);">@Model.TotalVulnerabilities</div>
+        <div style="font-size:12px; color:var(--text-secondary);">active asset-vulnerability links</div>
+    </div>
+    <div style="flex:1; min-width:200px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:16px;">
+        <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Infrastructure</div>
+        <div style="font-size:24px; font-weight:700; color:var(--text-primary);">@Model.TotalAssets</div>
+        <div style="font-size:12px; color:var(--text-secondary);">registered assets — @Model.AssetsWithOpenVulns at risk</div>
+    </div>
+    <div style="flex:1; min-width:200px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:16px;">
+        <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Patch Operations</div>
+        <div style="font-size:24px; font-weight:700; color:var(--success);">@Model.DeployedCount</div>
+        <div style="font-size:12px; color:var(--text-secondary);">deployed · @Model.PendingCount pending · @Model.FailedCount failed</div>
     </div>
 </div>
 
@@ -87,21 +123,21 @@
                 </thead>
                 <tbody>
                     @foreach (var r in Model.TopRisks)
-                        {
+                    {
                     <tr>
                         <td>
-                            <a href="/Assets/Detail/@r.AssetId">
+                            <a href="/Vulnerabilities/Detail/@r.VulnerabilityId" style="text-decoration:none;">
                                 <span class="cve-id">@r.CVE</span>
                             </a>
                             <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">@r.VulnTitle</div>
                         </td>
-                        <td>@r.AssetName</td>
+                        <td><a href="/Assets/Detail/@r.AssetId" style="text-decoration:none; color:inherit;">@r.AssetName</a></td>
                         <td>
                             <span class="badge badge-@r.Severity.ToLower()">@r.Severity</span>
                         </td>
                         <td style="font-size:11.5px; color:var(--text-muted);">@r.DetectionDate.ToString("dd MMM")</td>
                     </tr>
-                        }
+                    }
                 </tbody>
             </table>
             }
@@ -118,6 +154,8 @@
             <h3>📋 Recent Tracking Activity</h3>
         </div>
         <div class="panel-body">
+            @if (Model.RecentActivity.Any())
+            {
             @foreach (var a in Model.RecentActivity)
             {
             <div style="padding: 12px 16px; border-bottom: 1px solid var(--border);">
@@ -129,6 +167,11 @@
                 <div style="font-size:12px; color:var(--text-secondary);">@a.Notes</div>
                 <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">by @a.UpdatedBy</div>
             </div>
+            }
+            }
+            else
+            {
+            <div class="empty-state"><div class="icon">📋</div><p>No tracking activity yet.</p></div>
             }
         </div>
     </div>
@@ -161,7 +204,7 @@
         }
     });
 
-    // Deployment doughnut chart
+    // Deployment bar chart
     new Chart(document.getElementById('deploymentChart'), {
         type: 'bar',
         data: {

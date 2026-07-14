@@ -18,7 +18,8 @@ namespace PatchPortal.Services
         {
             var assets = await _db.Assets
                 .Include(a => a.AssetVulnerabilities)
-                .ThenInclude(av => av.Vulnerability)
+                    .ThenInclude(av => av.Vulnerability)
+                .Include(a => a.PatchDeployments)
                 .ToListAsync();
 
             var policies = await _db.CompliancePolicies.ToListAsync();
@@ -37,16 +38,13 @@ namespace PatchPortal.Services
         {
             var asset = await _db.Assets
                 .Include(a => a.AssetVulnerabilities)
-                .ThenInclude(av => av.Vulnerability)
+                    .ThenInclude(av => av.Vulnerability)
+                .Include(a => a.PatchDeployments)
                 .FirstOrDefaultAsync(a => a.AssetId == assetId);
 
-            if (asset == null)
-            {
-                return null;
-            }
+            if (asset == null) return null;
 
             var policies = await _db.CompliancePolicies.ToListAsync();
-
             return EvaluateAssetInternal(asset, policies);
         }
 
@@ -54,51 +52,88 @@ namespace PatchPortal.Services
         {
             var result = new AssetComplianceResult
             {
-                AssetId = asset.AssetId,
+                AssetId   = asset.AssetId,
                 AssetName = asset.AssetName,
                 IPAddress = asset.IPAddress ?? "N/A",
                 AssetType = asset.AssetType,
                 IsCompliant = true
             };
 
+            // ── Vulnerability counts ─────────────────────────────────────────────
             var openVulns = asset.AssetVulnerabilities
                 .Where(av => av.CurrentStatus == "Open")
                 .Select(av => av.Vulnerability)
                 .ToList();
 
-            result.OpenVulnCount = openVulns.Count;
+            result.TotalVulnCount    = asset.AssetVulnerabilities.Count;
+            result.OpenVulnCount     = openVulns.Count;
             result.CriticalOpenCount = openVulns.Count(v => v.Severity == "Critical");
-            result.HighOpenCount = openVulns.Count(v => v.Severity == "High");
+            result.HighOpenCount     = openVulns.Count(v => v.Severity == "High");
 
-            var applicablePolicies = policies.Where(p =>
-                string.IsNullOrEmpty(p.Category) || p.Category == asset.AssetType).ToList();
+            // ── Patch coverage ───────────────────────────────────────────────────
+            result.DeployedPatchCount = asset.PatchDeployments
+                .Count(pd => pd.DeploymentStatus == "Deployed" || pd.DeploymentStatus == "Installed");
+            result.PendingPatchCount  = asset.PatchDeployments
+                .Count(pd => pd.DeploymentStatus == "Pending");
+            result.FailedPatchCount   = asset.PatchDeployments
+                .Count(pd => pd.DeploymentStatus == "Failed");
 
-            foreach (var policy in applicablePolicies)
+            // ── Policy evaluation ────────────────────────────────────────────────
+            var applicablePolicies = policies
+                .Where(p => string.IsNullOrEmpty(p.Category) || p.Category == asset.AssetType)
+                .ToList();
+
+            if (applicablePolicies.Any())
             {
-                var eval = new PolicyEvaluation
+                foreach (var policy in applicablePolicies)
                 {
-                    PolicyName = policy.PolicyName,
-                    Description = policy.Description ?? string.Empty
+                    var eval = new PolicyEvaluation
+                    {
+                        PolicyName  = policy.PolicyName,
+                        Description = policy.Description ?? string.Empty
+                    };
+
+                    if (policy.Severity == "Critical" && result.CriticalOpenCount > 0)
+                    {
+                        eval.Passed    = false;
+                        eval.FailReason = $"Asset has {result.CriticalOpenCount} open Critical vulnerabilities.";
+                        result.IsCompliant = false;
+                    }
+                    else if (policy.Severity == "High" && (result.CriticalOpenCount > 0 || result.HighOpenCount > 0))
+                    {
+                        eval.Passed    = false;
+                        eval.FailReason = "Asset has High or Critical open vulnerabilities.";
+                        result.IsCompliant = false;
+                    }
+                    else
+                    {
+                        eval.Passed = true;
+                    }
+
+                    result.PolicyEvaluations.Add(eval);
+                }
+            }
+            else
+            {
+                // ── Fallback baseline rule (no policies configured) ──────────────
+                var baselineEval = new PolicyEvaluation
+                {
+                    PolicyName  = "Baseline Security Rule",
+                    Description = "Auto-applied: no custom policies configured. Any open Critical vulnerability causes non-compliance."
                 };
 
-                if (policy.Severity == "Critical" && result.CriticalOpenCount > 0)
+                if (result.CriticalOpenCount > 0)
                 {
-                    eval.Passed = false;
-                    eval.FailReason = $"Asset has {result.CriticalOpenCount} open Critical vulnerabilities.";
-                    result.IsCompliant = false;
-                }
-                else if (policy.Severity == "High" && (result.CriticalOpenCount > 0 || result.HighOpenCount > 0))
-                {
-                    eval.Passed = false;
-                    eval.FailReason = $"Asset has High/Critical open vulnerabilities.";
+                    baselineEval.Passed    = false;
+                    baselineEval.FailReason = $"Asset has {result.CriticalOpenCount} open Critical vulnerability(s).";
                     result.IsCompliant = false;
                 }
                 else
                 {
-                    eval.Passed = true;
+                    baselineEval.Passed = true;
                 }
 
-                result.PolicyEvaluations.Add(eval);
+                result.PolicyEvaluations.Add(baselineEval);
             }
 
             return result;

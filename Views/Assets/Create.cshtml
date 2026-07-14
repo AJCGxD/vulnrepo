@@ -1,0 +1,108 @@
+@model PatchPortal.Models.ViewModels.CreateAssetViewModel
+@{
+    ViewData["Title"] = "Register Asset";
+    ViewData["ActivePage"] = "Assets";
+}
+
+<div class="breadcrumb">
+    <a href="/Assets">Assets</a> <span>›</span> <span>Register New Asset</span>
+</div>
+
+<div class="page-header">
+    <h1>🖥️ Register New Asset</h1>
+    <p>Add a new infrastructure asset to the SCPM inventory for vulnerability tracking and compliance monitoring.</p>
+</div>
+
+<div class="section-card">
+    <div class="section-card-header"><h2>📋 Asset Details</h2></div>
+    <div class="section-card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+            <div class="alert alert-danger" style="margin-bottom:20px;">
+                ⚠️ Please correct the errors below before submitting.
+            </div>
+            }
+
+            <div class="form-section-divider"><span>🏷️ Identity</span></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="AssetName"></label>
+                    <input class="form-control" asp-for="AssetName" placeholder="e.g. WebServer-Prod-01" />
+                    <span class="form-error" asp-validation-for="AssetName"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="AssetType"></label>
+                    <select class="form-control" asp-for="AssetType">
+                        <option value="">— Select Type —</option>
+                        <option value="Web Server">Web Server</option>
+                        <option value="OS">OS / Workstation</option>
+                        <option value="Firewall">Firewall</option>
+                        <option value="Database">Database Server</option>
+                        <option value="Network Device">Network Device</option>
+                        <option value="IoT">IoT Device</option>
+                        <option value="Cloud Instance">Cloud Instance</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <span class="form-error" asp-validation-for="AssetType"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" asp-for="HostName"></label>
+                    <input class="form-control" asp-for="HostName" placeholder="e.g. webserver-prod-01.company.local" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="IPAddress"></label>
+                    <input class="form-control" asp-for="IPAddress" placeholder="e.g. 192.168.1.100" />
+                </div>
+            </div>
+
+            <div class="form-section-divider"><span>💻 System Info</span></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="OperatingSystem"></label>
+                    <input class="form-control" asp-for="OperatingSystem" placeholder="e.g. Windows Server 2022, Ubuntu 22.04" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Owner"></label>
+                    <input class="form-control" asp-for="Owner" placeholder="e.g. IT Infrastructure Team / John Doe" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Location"></label>
+                    <input class="form-control" asp-for="Location" placeholder="e.g. Data Center A, Rack 12" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Environment"></label>
+                    <select class="form-control" asp-for="Environment">
+                        <option value="">— Select Environment —</option>
+                        <option value="Production">Production</option>
+                        <option value="Staging">Staging</option>
+                        <option value="Development">Development</option>
+                        <option value="DR">Disaster Recovery</option>
+                        <option value="Testing">Testing</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-section-divider"><span>📊 Status</span></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="Status"></label>
+                    <select class="form-control" asp-for="Status">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Decommissioned">Decommissioned</option>
+                        <option value="Maintenance">Maintenance</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">💾 Register Asset</button>
+                <a href="/Assets" class="btn btn-neutral">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -9,42 +9,162 @@
 </div>
 
 <div class="page-header">
-    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-        <h1>@Model.Asset.AssetName</h1>
-        <span class="badge badge-neutral">@Model.Asset.AssetType</span>
-        <span style="font-family:'JetBrains Mono',monospace; font-size:14px; color:var(--text-secondary);">@Model.Asset.IPAddress</span>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <h1>@Model.Asset.AssetName</h1>
+            <span class="badge badge-neutral">@Model.Asset.AssetType</span>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:14px; color:var(--text-secondary);">@Model.Asset.IPAddress</span>
+            @{
+                var statusColor = (Model.Asset.Status ?? "Active") switch {
+                    "Active"          => "var(--success)",
+                    "Maintenance"     => "var(--warning)",
+                    "Inactive"        => "var(--text-muted)",
+                    "Decommissioned"  => "var(--danger)",
+                    _                 => "var(--text-muted)"
+                };
+            }
+            <span style="font-size:12px; color:@statusColor; font-weight:600;">● @(Model.Asset.Status ?? "Active")</span>
+        </div>
+        @if (User.IsInRole("Admin"))
+        {
+        <div style="display:flex; gap:8px;">
+            <a href="/Assets/Edit/@Model.Asset.AssetId" class="btn btn-warning btn-sm">✏️ Edit Asset</a>
+            <a href="/PatchManagement/ScheduleDeployment?assetId=@Model.Asset.AssetId" class="btn btn-neutral btn-sm">🔧 Schedule Patch</a>
+        </div>
+        }
+    </div>
+</div>
+
+<!-- Asset meta info -->
+<div class="section-card" style="margin-bottom:20px;">
+    <div class="section-card-body">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:16px; padding:4px;">
+            @if (!string.IsNullOrEmpty(Model.Asset.HostName)) {
+            <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">HOST NAME</div>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:13px;">@Model.Asset.HostName</div>
+            </div>
+            }
+            @if (!string.IsNullOrEmpty(Model.Asset.OperatingSystem)) {
+            <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">OPERATING SYSTEM</div>
+                <div style="font-size:13px; font-weight:500;">@Model.Asset.OperatingSystem</div>
+            </div>
+            }
+            @if (!string.IsNullOrEmpty(Model.Asset.Owner)) {
+            <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">OWNER</div>
+                <div style="font-size:13px; font-weight:500;">@Model.Asset.Owner</div>
+            </div>
+            }
+            @if (!string.IsNullOrEmpty(Model.Asset.Location)) {
+            <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">LOCATION</div>
+                <div style="font-size:13px;">@Model.Asset.Location</div>
+            </div>
+            }
+            @if (!string.IsNullOrEmpty(Model.Asset.Environment)) {
+            <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">ENVIRONMENT</div>
+                <div style="font-size:13px;">@Model.Asset.Environment</div>
+            </div>
+            }
+        </div>
     </div>
 </div>
 
 <!-- ── Vulnerabilities ─────────────────────────────────────────── -->
 <div class="section-card" style="margin-bottom:24px;">
-    <div class="section-card-header">
+    <div class="section-card-header" style="display:flex; justify-content:space-between; align-items:center;">
         <h2>⚠️ Known Vulnerabilities <span style="font-size:13px; font-weight:400; color:var(--danger);">(@Model.Vulnerabilities.Count)</span></h2>
+        @if (User.IsInRole("Admin") && Model.AvailableVulnerabilities.Any())
+        {
+        <button type="button" class="btn btn-primary btn-sm" onclick="toggleAssignPanel()"
+                id="assignToggleBtn">➕ Assign Vulnerability</button>
+        }
     </div>
+
+    <!-- Assign Vulnerability inline form (Admin only) -->
+    @if (User.IsInRole("Admin") && Model.AvailableVulnerabilities.Any())
+    {
+    <div id="assignVulnPanel" style="display:none; border-bottom:1px solid var(--border); padding:16px; background:var(--bg-header);">
+        <form method="post" action="/Assets/AssignVulnerability" style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="assetId" value="@Model.Asset.AssetId" />
+            <div class="form-group" style="margin:0; flex:1; min-width:280px;">
+                <label class="form-label" style="font-size:12px;">Select Vulnerability (CVE)</label>
+                <select name="vulnerabilityId" class="form-control" style="font-size:13px;">
+                    <option value="">— Choose CVE —</option>
+                    @foreach (var opt in Model.AvailableVulnerabilities)
+                    {
+                    <option value="@opt.Value">@opt.Text</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="height:36px;">Link to Asset</button>
+            <button type="button" class="btn btn-neutral" style="height:36px;" onclick="toggleAssignPanel()">Cancel</button>
+        </form>
+    </div>
+    }
+
     <div class="section-card-body">
         @if (Model.Vulnerabilities.Any())
         {
             foreach (var v in Model.Vulnerabilities)
             {
-        <div style="border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px;">
+        <div style="border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; background:var(--bg-card);">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
                 <div>
                     <a href="/Vulnerabilities/Detail/@v.AssetVulnerabilityId" style="text-decoration:none;">
                         <span class="cve-id">@v.CVE</span>
                     </a>
                     <span class="badge badge-@v.Severity.ToLower()" style="margin-left:6px;">@v.Severity</span>
+                    <span style="font-size:11px; color:var(--text-muted); margin-left:8px;">Detected @v.DetectionDate?.ToString("dd MMM yyyy")</span>
                 </div>
-                <div style="text-align:right;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     @{
-                                var statusCss = v.Status.ToLower() switch {
-                                    "open" => "badge-open",
-                                    "inprogress" => "badge-inprogress",
-                                    "mitigated" => "badge-mitigated",
-                                    _ => "badge-neutral"
-                                };
+                        var statusCss = v.Status.ToLower() switch {
+                            "open"       => "badge-open",
+                            "inprogress" => "badge-inprogress",
+                            "mitigated"  => "badge-mitigated",
+                            _            => "badge-neutral"
+                        };
                     }
                     <span class="badge @statusCss">@v.Status</span>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Detected @v.DetectionDate?.ToString("dd MMM yyyy")</div>
+                    @if (User.IsInRole("Admin"))
+                    {
+                    <!-- Status quick-update buttons -->
+                    @if (v.Status != "Open")
+                    {
+                    <form method="post" action="/Assets/UpdateVulnStatus" style="margin:0;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="assetVulnerabilityId" value="@v.AssetVulnerabilityId" />
+                        <input type="hidden" name="status" value="Open" />
+                        <input type="hidden" name="assetId" value="@Model.Asset.AssetId" />
+                        <button type="submit" class="btn btn-danger btn-sm" style="padding:2px 8px; font-size:11px;">⬤ Open</button>
+                    </form>
+                    }
+                    @if (v.Status != "InProgress")
+                    {
+                    <form method="post" action="/Assets/UpdateVulnStatus" style="margin:0;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="assetVulnerabilityId" value="@v.AssetVulnerabilityId" />
+                        <input type="hidden" name="status" value="InProgress" />
+                        <input type="hidden" name="assetId" value="@Model.Asset.AssetId" />
+                        <button type="submit" class="btn btn-warning btn-sm" style="padding:2px 8px; font-size:11px;">↻ In Progress</button>
+                    </form>
+                    }
+                    @if (v.Status != "Mitigated")
+                    {
+                    <form method="post" action="/Assets/UpdateVulnStatus" style="margin:0;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="assetVulnerabilityId" value="@v.AssetVulnerabilityId" />
+                        <input type="hidden" name="status" value="Mitigated" />
+                        <input type="hidden" name="assetId" value="@Model.Asset.AssetId" />
+                        <button type="submit" class="btn btn-success btn-sm" style="padding:2px 8px; font-size:11px;">✓ Mitigated</button>
+                    </form>
+                    }
+                    }
                 </div>
             </div>
 
@@ -52,15 +172,15 @@
             <div style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;">Platform: @v.PlatformType</div>
 
             @if (v.TrackingNotes.Any())
-                    {
+            {
             <div style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
                 <div style="font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:6px;">TRACKING LOG</div>
                 @foreach (var note in v.TrackingNotes)
-                            {
+                {
                 <div style="font-size:11.5px; color:var(--text-secondary); font-family:'JetBrains Mono',monospace; margin-bottom:4px;">@note</div>
-                            }
+                }
             </div>
-                    }
+            }
         </div>
             }
         }
@@ -73,8 +193,12 @@
 
 <!-- ── Deployments ─────────────────────────────────────────────── -->
 <div class="section-card">
-    <div class="section-card-header">
-        <h2>🔧 Patch History <span style="font-size:13px; font-weight:400; color:var(--text-muted);">(@Model.Deployments.Count)</span></h2>
+    <div class="section-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>🔧 Patch Deployments <span style="font-size:13px; font-weight:400; color:var(--text-muted);">(@Model.Deployments.Count)</span></h2>
+        @if (User.IsInRole("Admin"))
+        {
+        <a href="/PatchManagement/ScheduleDeployment?assetId=@Model.Asset.AssetId" class="btn btn-neutral btn-sm">+ Schedule Patch</a>
+        }
     </div>
     <div class="section-card-body">
         @if (Model.Deployments.Any())
@@ -88,31 +212,47 @@
                     <span style="font-weight:600; font-size:13px;">@d.PatchTitle</span>
                 </div>
                 @if (!string.IsNullOrEmpty(d.Remarks))
-                        {
+                {
                 <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">📝 @d.Remarks</div>
-                        }
+                }
             </div>
             <div style="text-align:right;">
                 @if (d.Status == "Deployed" || d.Status == "Installed")
-                        {
+                {
                 <span class="badge badge-success">✓ Deployed</span>
                 <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">@d.DeploymentDate?.ToString("dd MMM yyyy HH:mm")</div>
-                        }
-                        else if (d.Status == "Failed")
-                        {
+                }
+                else if (d.Status == "Failed")
+                {
                 <span class="badge badge-danger">✗ Failed</span>
-                        }
-                        else
-                        {
-                <span class="badge badge-warning">Pending</span>
-                        }
+                }
+                else
+                {
+                <span class="badge badge-warning">⏳ Pending</span>
+                }
             </div>
         </div>
             }
         }
         else
         {
-        <div class="empty-state"><div class="icon">🔍</div><p>No patches have been deployed to this asset yet.</p></div>
+        <div class="empty-state"><div class="icon">🔍</div><p>No patches deployed to this asset yet. <a href="/PatchManagement/ScheduleDeployment?assetId=@Model.Asset.AssetId">Schedule one →</a></p></div>
         }
     </div>
 </div>
+
+@section Scripts {
+<script>
+function toggleAssignPanel() {
+    const panel = document.getElementById('assignVulnPanel');
+    const btn   = document.getElementById('assignToggleBtn');
+    if (panel.style.display === 'none') {
+        panel.style.display = 'block';
+        btn.textContent = '✕ Cancel Assignment';
+    } else {
+        panel.style.display = 'none';
+        btn.textContent = '➕ Assign Vulnerability';
+    }
+}
+</script>
+}

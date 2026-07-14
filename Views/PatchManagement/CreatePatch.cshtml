@@ -1,0 +1,76 @@
+@model PatchPortal.Models.ViewModels.CreatePatchViewModel
+@{
+    ViewData["Title"] = "Add Patch";
+    ViewData["ActivePage"] = "PatchManagement";
+}
+
+<div class="breadcrumb">
+    <a href="/PatchManagement">Patch Management</a> <span>›</span> <span>Add New Patch</span>
+</div>
+
+<div class="page-header">
+    <h1>🔧 Register New Patch</h1>
+    <p>Add a patch to the repository. Once registered, you can schedule deployments to specific assets.</p>
+</div>
+
+<div class="section-card">
+    <div class="section-card-header"><h2>📋 Patch Details</h2></div>
+    <div class="section-card-body">
+        <form asp-action="CreatePatch" method="post">
+            @Html.AntiForgeryToken()
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+            <div class="alert alert-danger" style="margin-bottom:20px;">
+                ⚠️ Please correct the errors below before submitting.
+            </div>
+            }
+
+            <div class="form-section-divider"><span>🏷️ Identification</span></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="PatchNumber"></label>
+                    <input class="form-control" asp-for="PatchNumber" placeholder="e.g. KB5034441, PATCH-2024-0123" />
+                    <span class="form-error" asp-validation-for="PatchNumber"></span>
+                    <span class="form-hint">Must be unique across the repository.</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Vendor"></label>
+                    <input class="form-control" asp-for="Vendor" placeholder="e.g. Microsoft, Apache, RedHat" />
+                    <span class="form-error" asp-validation-for="Vendor"></span>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="PatchTitle"></label>
+                    <input class="form-control" asp-for="PatchTitle" placeholder="e.g. Cumulative Security Update for Windows Server" />
+                    <span class="form-error" asp-validation-for="PatchTitle"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="ReleaseDate"></label>
+                    <input class="form-control" asp-for="ReleaseDate" type="date" />
+                </div>
+            </div>
+
+            <div class="form-section-divider"><span>📝 Details</span></div>
+            <div class="form-group">
+                <label class="form-label" asp-for="Description"></label>
+                <textarea class="form-control form-textarea" asp-for="Description" rows="4"
+                          placeholder="What this patch fixes, any prerequisites, reboot requirements, etc..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" asp-for="DownloadLink"></label>
+                <input class="form-control" asp-for="DownloadLink" placeholder="https://vendor.com/patches/download/..." />
+                <span class="form-error" asp-validation-for="DownloadLink"></span>
+                <span class="form-hint">Direct download URL or vendor advisory page.</span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">💾 Register Patch</button>
+                <a href="/PatchManagement" class="btn btn-neutral">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

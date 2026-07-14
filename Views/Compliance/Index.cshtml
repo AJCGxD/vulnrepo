@@ -6,7 +6,7 @@
 
 <div class="page-header">
     <h1>Security Compliance Report</h1>
-    <p>Policy-based compliance evaluation across all infrastructure assets.</p>
+    <p>Policy-based compliance evaluation across all infrastructure assets, including patch coverage analysis.</p>
 </div>
 
 <!-- ── KPI Strip ────────────────────────────────────────────────── -->
@@ -26,9 +26,15 @@
         <div class="kpi-label">Non-Compliant Assets</div>
         <div class="kpi-value">@Model.NonCompliantAssets</div>
     </div>
+    <div class="kpi-card success-card" style="padding:20px;">
+        <div class="kpi-icon" style="font-size:20px;">🔒</div>
+        <div class="kpi-label">Fully Secured</div>
+        <div class="kpi-value">@Model.FullySecuredAssets</div>
+        <div class="kpi-sub">Zero open vulnerabilities</div>
+    </div>
 </div>
 
-<div class="section-card" style="padding:24px;">
+<div class="section-card" style="padding:24px; margin-bottom:24px;">
     <div style="font-weight:600; margin-bottom:12px;">Compliance Progress</div>
     <div class="progress-bar-bg" style="height:24px; border-radius:12px;">
         <div class="progress-bar-fill @(Model.OverallCompliancePercent < 50 ? "bg-danger" : Model.OverallCompliancePercent < 90 ? "bg-warning" : "bg-success")" style="width: @Model.OverallCompliancePercent%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">
@@ -37,7 +43,96 @@
     </div>
 </div>
 
-<!-- ── Asset Detail ──────────────────────────────────────────────── -->
+<!-- ── Patch Coverage Summary ─────────────────────────────────────── -->
+<div class="section-card" style="margin-bottom:24px;">
+    <div class="section-card-header"><h2>🔧 Patch Coverage Overview</h2></div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Asset</th>
+                <th>IP Address</th>
+                <th>Type</th>
+                <th>Open Vulns</th>
+                <th>Patches Deployed</th>
+                <th>Patches Pending</th>
+                <th>Patches Failed</th>
+                <th>Compliance</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var asset in Model.Results.OrderBy(a => a.IsCompliant ? 1 : 0).ThenByDescending(a => a.CriticalOpenCount))
+            {
+            <tr>
+                <td>
+                    <a href="/Assets/Detail/@asset.AssetId" style="font-weight:600; text-decoration:none; color:inherit;">@asset.AssetName</a>
+                </td>
+                <td style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-secondary);">@asset.IPAddress</td>
+                <td><span class="badge badge-neutral">@asset.AssetType</span></td>
+                <td>
+                    @if (asset.OpenVulnCount > 0)
+                    {
+                    <span style="font-weight:700; color:var(--danger);">@asset.OpenVulnCount</span>
+                    <span style="font-size:11px; color:var(--text-muted);"> / @asset.TotalVulnCount</span>
+                    }
+                    else
+                    {
+                    <span style="color:var(--success);">0</span>
+                    <span style="font-size:11px; color:var(--text-muted);"> / @asset.TotalVulnCount</span>
+                    }
+                </td>
+                <td>
+                    @if (asset.DeployedPatchCount > 0)
+                    {
+                    <span style="font-weight:600; color:var(--success);">@asset.DeployedPatchCount</span>
+                    }
+                    else
+                    {
+                    <span style="color:var(--text-muted);">0</span>
+                    }
+                </td>
+                <td>
+                    @if (asset.PendingPatchCount > 0)
+                    {
+                    <span style="font-weight:600; color:var(--warning);">@asset.PendingPatchCount</span>
+                    }
+                    else
+                    {
+                    <span style="color:var(--text-muted);">0</span>
+                    }
+                </td>
+                <td>
+                    @if (asset.FailedPatchCount > 0)
+                    {
+                    <span style="font-weight:600; color:var(--danger);">@asset.FailedPatchCount</span>
+                    }
+                    else
+                    {
+                    <span style="color:var(--text-muted);">0</span>
+                    }
+                </td>
+                <td>
+                    @if (asset.IsCompliant)
+                    {
+                    <span class="badge badge-compliant">✓ Compliant</span>
+                    }
+                    else
+                    {
+                    <span class="badge badge-noncompliant">✗ Non-Compliant</span>
+                    }
+                </td>
+            </tr>
+            }
+            @if (!Model.Results.Any())
+            {
+            <tr>
+                <td colspan="8" style="text-align:center; padding:30px; color:var(--text-muted);">No assets registered. <a href="/Assets/Create">Register an asset →</a></td>
+            </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- ── Policy Evaluation Details ──────────────────────────────────── -->
 <div class="section-card">
     <div class="section-card-header">
         <h2>📋 Policy Evaluation Details</h2>
@@ -48,25 +143,33 @@
         <div style="border:1px solid var(--border); border-radius:var(--radius); margin-bottom:16px; overflow:hidden;">
             <div style="background:var(--bg-header); padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
                 <div style="display:flex; align-items:center; gap:12px;">
-                    <span style="font-weight:600; font-size:14px;">@asset.AssetName</span>
+                    <a href="/Assets/Detail/@asset.AssetId" style="font-weight:600; font-size:14px; text-decoration:none; color:inherit;">@asset.AssetName</a>
                     <span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-secondary);">@asset.IPAddress</span>
                     <span class="badge badge-neutral">@asset.AssetType</span>
                 </div>
-                <div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    @if (asset.CriticalOpenCount > 0)
+                    {
+                    <span style="font-size:12px; color:var(--danger); font-weight:600;">@asset.CriticalOpenCount Critical</span>
+                    }
+                    @if (asset.HighOpenCount > 0)
+                    {
+                    <span style="font-size:12px; color:var(--warning); font-weight:600;">@asset.HighOpenCount High</span>
+                    }
                     @if (asset.IsCompliant)
-                        {
+                    {
                     <span class="badge badge-compliant">✓ Compliant</span>
-                        }
-                        else
-                        {
+                    }
+                    else
+                    {
                     <span class="badge badge-noncompliant">✗ Non-Compliant</span>
-                        }
+                    }
                 </div>
             </div>
 
             <div style="padding:16px; background:var(--bg-card);">
                 @if (asset.PolicyEvaluations.Any())
-                    {
+                {
                 <table class="data-table" style="background:transparent; border:none; margin:0;">
                     <thead>
                         <tr>
@@ -77,7 +180,7 @@
                     </thead>
                     <tbody>
                         @foreach (var pol in asset.PolicyEvaluations)
-                                {
+                        {
                         <tr>
                             <td style="padding-left:0; width:40%;">
                                 <div style="font-weight:600; font-size:13px;">@pol.PolicyName</div>
@@ -85,33 +188,51 @@
                             </td>
                             <td style="width:120px;">
                                 @if (pol.Passed)
-                                            {
+                                {
                                 <span class="badge badge-success">PASS</span>
-                                            }
-                                            else
-                                            {
+                                }
+                                else
+                                {
                                 <span class="badge badge-danger">FAIL</span>
-                                            }
+                                }
                             </td>
                             <td>
                                 @if (!pol.Passed)
-                                            {
+                                {
                                 <span style="color:var(--danger); font-size:12.5px;">@pol.FailReason</span>
-                                            }
-                                            else
-                                            {
+                                }
+                                else
+                                {
                                 <span style="color:var(--text-muted); font-size:12.5px;">Requirement met</span>
-                                            }
+                                }
                             </td>
                         </tr>
-                                }
+                        }
                     </tbody>
                 </table>
-                    }
-                    else
-                    {
+                }
+                else
+                {
                 <div style="font-size:13px; color:var(--text-muted);">No compliance policies applicable to this asset type.</div>
-                    }
+                }
+
+                <!-- Patch coverage mini-bar -->
+                @if (asset.TotalVulnCount > 0)
+                {
+                <div style="margin-top:14px; padding-top:14px; border-top:1px dashed var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <span style="font-size:12px; font-weight:600; color:var(--text-muted);">PATCH COVERAGE</span>
+                        <span style="font-size:12px; color:var(--text-secondary);">@asset.DeployedPatchCount deployed / @asset.TotalVulnCount vulns</span>
+                    </div>
+                    <div class="progress-bar-bg" style="height:8px; border-radius:4px;">
+                        @{
+                            var pcPct = asset.PatchCoveragePercent;
+                            var pcColor = pcPct < 30 ? "bg-danger" : pcPct < 70 ? "bg-warning" : "bg-success";
+                        }
+                        <div class="progress-bar-fill @pcColor" style="width:@pcPct%;"></div>
+                    </div>
+                </div>
+                }
             </div>
         </div>
         }

@@ -1,0 +1,116 @@
+@model PatchPortal.Models.ViewModels.EditAssetViewModel
+@{
+    ViewData["Title"] = "Edit Asset";
+    ViewData["ActivePage"] = "Assets";
+}
+
+<div class="breadcrumb">
+    <a href="/Assets">Assets</a> <span>›</span>
+    <a href="/Assets/Detail/@Model.AssetId">@Model.AssetName</a> <span>›</span>
+    <span>Edit</span>
+</div>
+
+<div class="page-header">
+    <h1>✏️ Edit Asset — @Model.AssetName</h1>
+    <p>Update asset details. Changes are immediately reflected across all modules.</p>
+</div>
+
+<div class="section-card">
+    <div class="section-card-header"><h2>📋 Asset Details</h2></div>
+    <div class="section-card-body">
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="AssetId" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+            <div class="alert alert-danger" style="margin-bottom:20px;">
+                ⚠️ Please correct the errors below before submitting.
+            </div>
+            }
+
+            <div class="form-section-divider"><span>🏷️ Identity</span></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="AssetName"></label>
+                    <input class="form-control" asp-for="AssetName" />
+                    <span class="form-error" asp-validation-for="AssetName"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="AssetType"></label>
+                    <select class="form-control" asp-for="AssetType">
+                        <option value="">— Select Type —</option>
+                        <option value="Web Server">Web Server</option>
+                        <option value="OS">OS / Workstation</option>
+                        <option value="Firewall">Firewall</option>
+                        <option value="Database">Database Server</option>
+                        <option value="Network Device">Network Device</option>
+                        <option value="IoT">IoT Device</option>
+                        <option value="Cloud Instance">Cloud Instance</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <span class="form-error" asp-validation-for="AssetType"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" asp-for="HostName"></label>
+                    <input class="form-control" asp-for="HostName" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="IPAddress"></label>
+                    <input class="form-control" asp-for="IPAddress" />
+                </div>
+            </div>
+
+            <div class="form-section-divider"><span>💻 System Info</span></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="OperatingSystem"></label>
+                    <input class="form-control" asp-for="OperatingSystem" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Owner"></label>
+                    <input class="form-control" asp-for="Owner" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Location"></label>
+                    <input class="form-control" asp-for="Location" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Environment"></label>
+                    <select class="form-control" asp-for="Environment">
+                        <option value="">— Select Environment —</option>
+                        <option value="Production">Production</option>
+                        <option value="Staging">Staging</option>
+                        <option value="Development">Development</option>
+                        <option value="DR">Disaster Recovery</option>
+                        <option value="Testing">Testing</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-section-divider"><span>📊 Status</span></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="Status"></label>
+                    <select class="form-control" asp-for="Status">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Decommissioned">Decommissioned</option>
+                        <option value="Maintenance">Maintenance</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+                <a href="/Assets/Detail/@Model.AssetId" class="btn btn-neutral">Cancel</a>
+                <form method="post" action="/Assets/Delete/@Model.AssetId" style="margin:0;"
+                      onsubmit="return confirm('Permanently delete @Model.AssetName and ALL linked vulnerability records? This cannot be undone.')">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">🗑️ Delete Asset</button>
+                </form>
+            </div>
+        </form>
+    </div>
+</div>

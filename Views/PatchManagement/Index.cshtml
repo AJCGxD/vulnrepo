@@ -5,8 +5,47 @@
 }
 
 <div class="page-header">
-    <h1>Patch Management</h1>
-    <p>Manage and trigger patch deployments across all assets. Use the action buttons to update deployment status.</p>
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;">
+        <div>
+            <h1>Patch Management</h1>
+            <p>Manage and trigger patch deployments across all assets. Use the action buttons to update deployment status.</p>
+        </div>
+        @if (User.IsInRole("Admin"))
+        {
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="/PatchManagement/CreatePatch" class="btn btn-primary" style="display:flex; align-items:center; gap:6px;">
+                ➕ Add New Patch
+            </a>
+            <a href="/PatchManagement/ScheduleDeployment" class="btn btn-neutral" style="display:flex; align-items:center; gap:6px;">
+                📋 Schedule Deployment
+            </a>
+        </div>
+        }
+    </div>
+</div>
+
+<!-- KPI strip -->
+<div class="kpi-grid" style="margin-bottom:24px;">
+    <div class="kpi-card warning-card" style="padding:16px;">
+        <div class="kpi-icon" style="font-size:24px;">⏳</div>
+        <div class="kpi-label">Pending</div>
+        <div class="kpi-value" style="font-size:28px;">@Model.Pending.Count</div>
+    </div>
+    <div class="kpi-card success-card" style="padding:16px;">
+        <div class="kpi-icon" style="font-size:24px;">✅</div>
+        <div class="kpi-label">Deployed</div>
+        <div class="kpi-value" style="font-size:28px;">@Model.Deployed.Count</div>
+    </div>
+    <div class="kpi-card critical-card" style="padding:16px;">
+        <div class="kpi-icon" style="font-size:24px;">❌</div>
+        <div class="kpi-label">Failed</div>
+        <div class="kpi-value" style="font-size:28px;">@Model.Failed.Count</div>
+    </div>
+    <div class="kpi-card info-card" style="padding:16px;">
+        <div class="kpi-icon" style="font-size:24px;">📦</div>
+        <div class="kpi-label">Patches in Repo</div>
+        <div class="kpi-value" style="font-size:28px;">@Model.AllPatches.Count</div>
+    </div>
 </div>
 
 @{
@@ -23,7 +62,9 @@
                 </div>
                 <div style="flex:1; min-width:160px;">
                     <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Target Asset</div>
-                    <div style="font-weight:600; font-size:13px;">@d.AssetName</div>
+                    <div style="font-weight:600; font-size:13px;">
+                        <a href="/Assets/Detail/@d.AssetId" style="text-decoration:none; color:inherit;">@d.AssetName</a>
+                    </div>
                     <div style="font-size:12px; color:var(--text-secondary); font-family:'JetBrains Mono',monospace;">@d.IPAddress</div>
                 </div>
                 <div style="flex:1; min-width:160px;">
@@ -54,6 +95,14 @@
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-danger btn-sm">✗ Mark Failed</button>
                         </form>
+                        @if (User.IsInRole("Admin"))
+                        {
+                        <form method="post" action="/PatchManagement/DeleteDeployment/@d.DeploymentId"
+                              onsubmit="return confirm('Remove this deployment record?')">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-neutral btn-sm">🗑️ Remove</button>
+                        </form>
+                        }
                     }
                     else if (section == "failed")
                     {
@@ -117,7 +166,7 @@
 </div>
 
 <!-- ── Deployed ──────────────────────────────────────────────────── -->
-<div class="section-card">
+<div class="section-card" style="margin-bottom:20px;">
     <div class="section-card-header">
         <h2>✅ Deployed <span style="font-size:13px; font-weight:400; color:var(--success);">(@Model.Deployed.Count)</span></h2>
     </div>
@@ -134,4 +183,61 @@
         <div class="empty-state"><div class="icon">🔧</div><p>No completed deployments yet.</p></div>
         }
     </div>
+</div>
+
+<!-- ── Patch Repository ──────────────────────────────────────────── -->
+<div class="section-card">
+    <div class="section-card-header">
+        <h2>📦 Patch Repository <span style="font-size:13px; font-weight:400; color:var(--text-muted);">(@Model.AllPatches.Count)</span></h2>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Patch #</th>
+                <th>Title</th>
+                <th>Vendor</th>
+                <th>Release Date</th>
+                <th>Deployments</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.AllPatches)
+            {
+            <tr>
+                <td><span class="cve-id">@p.PatchNumber</span></td>
+                <td style="max-width:280px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="@p.PatchTitle">@p.PatchTitle</td>
+                <td>@p.Vendor</td>
+                <td style="font-size:12px; color:var(--text-secondary);">@p.ReleaseDate?.ToString("dd MMM yyyy")</td>
+                <td>
+                    @if (p.DeploymentCount > 0)
+                    {
+                    <span style="font-weight:600;">@p.DeploymentCount</span>
+                    }
+                    else
+                    {
+                    <span style="color:var(--text-muted);">0</span>
+                    }
+                </td>
+                <td>
+                    @if (User.IsInRole("Admin"))
+                    {
+                    <a href="/PatchManagement/ScheduleDeployment?patchId=@p.PatchId" class="btn btn-neutral btn-sm">📋 Schedule</a>
+                    }
+                </td>
+            </tr>
+            }
+            @if (!Model.AllPatches.Any())
+            {
+            <tr>
+                <td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">
+                    No patches in repository.
+                    @if (User.IsInRole("Admin")) {
+                    <a href="/PatchManagement/CreatePatch">Register the first patch →</a>
+                    }
+                </td>
+            </tr>
+            }
+        </tbody>
+    </table>
 </div>
